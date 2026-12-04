@@ -55,6 +55,8 @@ components:
       dev: {}
     expose:
       host: taskboard35-api
+    uses:
+      - postgres
   taskboard35-web:
     type: website
     lang: typescript
