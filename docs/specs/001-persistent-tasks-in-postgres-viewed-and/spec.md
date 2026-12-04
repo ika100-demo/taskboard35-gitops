@@ -1,7 +1,7 @@
 ---
 spec_id: 001-persistent-tasks-in-postgres-viewed-and
 title: Persistent tasks in Postgres, viewed and created in the web UI
-status: draft
+status: approved
 priority: P1
 shape: gitops-app
 ---
@@ -65,3 +65,4 @@ As a person using the taskboard, I want to create a task with a title and an opt
 - 2026-12-04 created
 - 2026-12-04 priority P1 proposed: P1: normal bug or feature
 - 2026-12-04 amended: access question answered (no sign-in for now, every environment); authentication and access control added as non-goal, AC-001.4 and AC-001.5 clarified (no sign-in needed)
+- 2026-12-04 approved
