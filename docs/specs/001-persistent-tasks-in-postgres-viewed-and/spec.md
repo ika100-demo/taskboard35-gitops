@@ -28,8 +28,8 @@ As a person using the taskboard, I want to create a task with a title and an opt
 - **AC-001.1** Given tasks were created with `POST /tasks`, when the Task API is restarted or redeployed, then `GET /tasks` returns the same tasks with the same `id`, `title` and `due_date`, oldest first, and the next created task gets an `id` greater than every earlier one.
 - **AC-001.2** Given the Task API runs with 2 instances, when a task is created through one request, then every following `GET /tasks`, whichever instance answers it, contains that task.
 - **AC-001.3** Given the database is unreachable, when a client sends `GET /tasks` or `POST /tasks`, then the response is `503` with an error body saying the task store is unavailable, no task is created, and the service's readiness check reports not ready; when the database is reachable again, both requests succeed again without a restart of the service.
-- **AC-001.4** Given tasks exist, when a person opens the start page of the web UI, then it lists every task, oldest first, each with its title and its due date as `YYYY-MM-DD` or the text "No due date"; given no task exists, the page shows "No tasks yet".
-- **AC-001.5** Given the start page of the web UI, when a person enters the title "Buy milk" and the due date 2026-12-24 in the create form (the due date field may be left empty) and submits it, then the task appears at the end of the list on the page, the form is emptied, and `GET /tasks` of the Task API contains the task with the same title and due date.
+- **AC-001.4** Given tasks exist, when a person opens the start page of the web UI without signing in, then it lists every task, oldest first, each with its title and its due date as `YYYY-MM-DD` or the text "No due date"; given no task exists, the page shows "No tasks yet".
+- **AC-001.5** Given the start page of the web UI, opened without signing in, when a person enters the title "Buy milk" and the due date 2026-12-24 in the create form (the due date field may be left empty) and submits it, then the task appears at the end of the list on the page, the form is emptied, and `GET /tasks` of the Task API contains the task with the same title and due date.
 - **AC-001.6** Given the create form, when a person submits a title that is empty, only whitespace or longer than 200 characters, or a due date that is not a valid calendar date, then a message next to the offending field explains the problem, the entered values stay in the form, and no task is created.
 - **AC-001.7** Given the Task API is unreachable or answers with an error (including `503` from AC-001.3 or `409` when the limit of 1000 tasks is reached), when a person opens the start page or submits the create form, then the page shows a readable message ("Tasks could not be loaded. Please try again later." when loading, or the reason, such as "The task limit of 1000 is reached.", when creating), keeps the entered values, and shows no error trace.
 
@@ -37,7 +37,8 @@ As a person using the taskboard, I want to create a task with a title and an opt
 
 - Updating, completing or deleting tasks, in the API or the web UI.
 - Further task fields, filtering, sorting options or pagination.
-- User accounts, per-user task lists, authentication or access control.
+- User accounts and per-user task lists.
+- Authentication and access control: anyone who can reach the web UI or the Task API may see and create tasks, without signing in, in every environment; access control follows in a later spec.
 - Database backups, restore and point-in-time recovery; they follow in a later spec.
 - Promoting the system to staging or prod; this spec does not keep it out of them, but the components run in dev today.
 - Live updates of the list when someone else creates a task (a reload shows them).
@@ -55,7 +56,7 @@ As a person using the taskboard, I want to create a task with a title and an opt
 
 ## Open questions
 
-- With tasks now kept permanently, anyone who can reach the web UI may see and create tasks without signing in, in every environment it is deployed to (as already decided for the Task API); is that acceptable for this spec? (suggested: yes, no authentication for now, access control in a later spec; affects AC-001.4, AC-001.5)
+- ~~With tasks now kept permanently, anyone who can reach the web UI may see and create tasks without signing in, in every environment it is deployed to (as already decided for the Task API); is that acceptable for this spec? (suggested: yes, no authentication for now, access control in a later spec; affects AC-001.4, AC-001.5)~~ Answered 2026-12-04: yes, no sign-in for now in every environment; access control in a later spec. Folded into AC-001.4 and AC-001.5 (no sign-in needed) and Non-goals.
 
 <!-- Priority levels (spec 196) for the product-manager's PRIORITY line: P0 an outage, data loss, a security problem, or something that blocks all other work; P1 a normal bug or feature; the fallback when nothing signals urgency; P2 cosmetic, a convenience, or something with an easy workaround. A reason is "P<n>: <phrase>", one of: P0: outage, data loss, security problem, blocks all other work; P1: normal bug or feature; P2: cosmetic, convenience, easy workaround. -->
 
@@ -63,3 +64,4 @@ As a person using the taskboard, I want to create a task with a title and an opt
 
 - 2026-12-04 created
 - 2026-12-04 priority P1 proposed: P1: normal bug or feature
+- 2026-12-04 amended: access question answered (no sign-in for now, every environment); authentication and access control added as non-goal, AC-001.4 and AC-001.5 clarified (no sign-in needed)
