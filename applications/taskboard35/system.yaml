@@ -61,6 +61,7 @@ components:
       dev:
         replicas: 2
       staging: {}
+      prod: {}
     expose:
       host: taskboard35-api
     uses:
