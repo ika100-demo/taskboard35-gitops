@@ -3,70 +3,122 @@ plan_id: 001-persistent-tasks-in-postgres-viewed-and
 spec: 001-persistent-tasks-in-postgres-viewed-and
 feature: Persistent tasks in Postgres, viewed and created in the web UI
 gitops_app: ika100-demo/taskboard35-gitops
-status: draft
+status: completed
 repos:
-  - id: taskboard35-gitops
-    shape: gitops-app
-    summary: Postgres for the Task API, 2 API instances in dev, web UI wired to the API
-    acs: [AC-001.1, AC-001.2, AC-001.4, AC-001.5]
-    order: before-merge
-    gitops:
-      - {resource: postgres}
-      - {uses: postgres, component: taskboard35-api}
-      - {replicas: 2, component: taskboard35-api, instance: dev}
-      - {env: {API_URL: 'http://taskboard35-api'}, component: taskboard35-web}
-    depends_on: []
-    done: false
-  - id: taskboard35-api
-    shape: service-python
-    summary: Keep tasks in Postgres
-    acs: [AC-001.1, AC-001.2, AC-001.3]
-    criteria:
-      - "Given tasks were created with `POST /tasks`, when the service process is stopped and started again against the same database (`DATABASE_URL`), then `GET /tasks` returns `200` with the same tasks with the same `id`, `title` and `due_date`, oldest first, and the next `POST /tasks` returns an `id` greater than every earlier one (system AC-001.1) (replaces AC-001.6)"
-      - "Given an empty database, when two instances of the service start at the same time against it, then both report ready on `GET /ready` and `GET /tasks` on each returns `200` with `[]` (system AC-001.1)"
-      - "Given two instances of the service connected to the same database, when a task is created with `POST /tasks` on one, then every following `GET /tasks` on either instance contains it with the same `id`, `title` and `due_date` (system AC-001.2)"
-      - "Given two instances connected to the same database and 999 stored tasks, when several valid `POST /tasks` are sent to both instances at once, then exactly one answers `201`, the others answer `409` with `{\"detail\": \"Task limit of 1000 reached\"}`, and `GET /tasks` returns 1000 tasks (system AC-001.2)"
-      - "Given the database is unreachable, when a client sends `GET /tasks` or `POST /tasks`, then the response arrives within 5 seconds with status `503` and body `{\"detail\": \"Task store unavailable\"}`, no task is stored, `GET /ready` answers `503` within 1 second, and `GET /health` still answers `200` (system AC-001.3)"
-      - "Given the database was unreachable and is reachable again, when a client sends `GET /tasks` and a valid `POST /tasks`, then within 10 seconds they answer `200` and `201` and `GET /ready` answers `200`, without a restart of the service process (system AC-001.3)"
-      - "Given the deployed dev instance with 2 replicas, when the smoke test creates a task titled `smoke-<uuid>` and then sends `GET /tasks` 10 times, then every response contains that task (system AC-001.2)"
-    arguments: |
-      Supersedes the in-memory store of spec 001-create-and-list-tasks-in-memory: its AC-001.6 is replaced (see the
-      criterion marked `replaces`), and its non-goal "Persistent storage (a database)" no longer holds; remove it in
-      that spec. All other criteria of that spec (422 rules, 409 limit, response shapes) stay active and unchanged.
-      Connection settings come from the environment the platform sets for `uses: [postgres]` (`DATABASE_URL`, plus the
-      PG* variables); read nothing else. No data migration from memory (system A2).
-    depends_on: []
-    done: false
-  - id: taskboard35-web
-    shape: web-nextjs
-    summary: Task board on the start page (list and create form)
-    acs: [AC-001.4, AC-001.5, AC-001.6, AC-001.7]
-    criteria:
-      - "Given the Task API at `API_URL` answers `GET /tasks` with tasks, when a person opens the start page `/` without signing in, then it lists every task in the order the API returns (oldest first), each with its title and its due date as `YYYY-MM-DD` or the text \"No due date\"; given the API answers `[]`, the page shows \"No tasks yet\" (system AC-001.4)"
-      - "Given the start page, when a person enters the title \"Buy milk\" and the due date 2026-12-24 (or leaves the due date empty) and submits, then the web server sends `POST /tasks` to `API_URL` with `{\"title\": \"Buy milk\", \"due_date\": \"2026-12-24\"}` (or `\"due_date\": null`), and on `201` the task appears at the end of the list and the form is emptied (system AC-001.5)"
-      - "Given the start page in a browser, when it loads the list and submits the form, then the browser sends requests only to the web UI's own origin and none to the Task API's address (system AC-001.4, AC-001.5)"
-      - "Given the create form, when a person submits a title that is missing, empty, only whitespace or longer than 200 characters, or a due date that is not a valid calendar date `YYYY-MM-DD`, then a message next to that field explains the problem, the entered values stay in the form, and no `POST /tasks` is sent (system AC-001.6)"
-      - "Given the Task API answers `POST /tasks` with `422` and a `detail` list, when the form is submitted, then each item's `msg` is shown next to the field named by the last element of its `loc` (`title` or `due_date`) and the entered values stay in the form (system AC-001.6)"
-      - "Given the Task API is unreachable, answers after more than 5 seconds, or answers `GET /tasks` with any status other than `200`, when a person opens the start page, then the page shows \"Tasks could not be loaded. Please try again later.\" and no error trace (system AC-001.7)"
-      - "Given the form was submitted, when the Task API answers `409` the page shows \"The task limit of 1000 is reached.\", when it answers `503` it shows \"The task store is unavailable. Please try again later.\", and when it is unreachable, answers after more than 5 seconds or answers a status the contract does not list it shows \"The task could not be created. Please try again later.\"; in each case the entered values stay in the form and no error trace is shown (system AC-001.7)"
-      - "Given the deployed dev instance, when the smoke test opens the start page, then it shows either a task list or \"No tasks yet\"; and when the writing smoke test creates a task titled `smoke-<uuid>` through the form, then it appears in the list (system AC-001.4, AC-001.5)"
-    arguments: |
-      Fresh template: replace the template's start page content with the board. Read the API's base URL from the
-      server-side variable `API_URL` (default `http://localhost:8080` for local runs; document it in docs/env-vars.md);
-      never a `NEXT_PUBLIC_*` variable. Load and create on the server (Server Component plus a Server Action or an
-      own route handler), so the browser never needs the API (system A8). `/api/ready` does not depend on the API, so
-      the page can show its error message when the API is down.
-    depends_on: []
-    done: false
+- id: taskboard35-gitops
+  shape: gitops-app
+  summary: Postgres for the Task API, 2 API instances in dev, web UI wired to the API
+  acs:
+  - AC-001.1
+  - AC-001.2
+  - AC-001.4
+  - AC-001.5
+  order: before-merge
+  gitops:
+  - resource: postgres
+  - uses: postgres
+    component: taskboard35-api
+  - replicas: 2
+    component: taskboard35-api
+    instance: dev
+  - env:
+      API_URL: http://taskboard35-api
+    component: taskboard35-web
+  depends_on: []
+  done: true
+- id: taskboard35-api
+  shape: service-python
+  summary: Keep tasks in Postgres
+  acs:
+  - AC-001.1
+  - AC-001.2
+  - AC-001.3
+  criteria:
+  - Given tasks were created with `POST /tasks`, when the service process is stopped and started again
+    against the same database (`DATABASE_URL`), then `GET /tasks` returns `200` with the same tasks with
+    the same `id`, `title` and `due_date`, oldest first, and the next `POST /tasks` returns an `id` greater
+    than every earlier one (system AC-001.1) (replaces AC-001.6)
+  - Given an empty database, when two instances of the service start at the same time against it, then
+    both report ready on `GET /ready` and `GET /tasks` on each returns `200` with `[]` (system AC-001.1)
+  - Given two instances of the service connected to the same database, when a task is created with `POST
+    /tasks` on one, then every following `GET /tasks` on either instance contains it with the same `id`,
+    `title` and `due_date` (system AC-001.2)
+  - 'Given two instances connected to the same database and 999 stored tasks, when several valid `POST
+    /tasks` are sent to both instances at once, then exactly one answers `201`, the others answer `409`
+    with `{"detail": "Task limit of 1000 reached"}`, and `GET /tasks` returns 1000 tasks (system AC-001.2)'
+  - 'Given the database is unreachable, when a client sends `GET /tasks` or `POST /tasks`, then the response
+    arrives within 5 seconds with status `503` and body `{"detail": "Task store unavailable"}`, no task
+    is stored, `GET /ready` answers `503` within 1 second, and `GET /health` still answers `200` (system
+    AC-001.3)'
+  - Given the database was unreachable and is reachable again, when a client sends `GET /tasks` and a
+    valid `POST /tasks`, then within 10 seconds they answer `200` and `201` and `GET /ready` answers `200`,
+    without a restart of the service process (system AC-001.3)
+  - Given the deployed dev instance with 2 replicas, when the smoke test creates a task titled `smoke-<uuid>`
+    and then sends `GET /tasks` 10 times, then every response contains that task (system AC-001.2)
+  arguments: |
+    Supersedes the in-memory store of spec 001-create-and-list-tasks-in-memory: its AC-001.6 is replaced (see the
+    criterion marked `replaces`), and its non-goal "Persistent storage (a database)" no longer holds; remove it in
+    that spec. All other criteria of that spec (422 rules, 409 limit, response shapes) stay active and unchanged.
+    Connection settings come from the environment the platform sets for `uses: [postgres]` (`DATABASE_URL`, plus the
+    PG* variables); read nothing else. No data migration from memory (system A2).
+  depends_on: []
+  done: true
+- id: taskboard35-web
+  shape: web-nextjs
+  summary: Task board on the start page (list and create form)
+  acs:
+  - AC-001.4
+  - AC-001.5
+  - AC-001.6
+  - AC-001.7
+  criteria:
+  - Given the Task API at `API_URL` answers `GET /tasks` with tasks, when a person opens the start page
+    `/` without signing in, then it lists every task in the order the API returns (oldest first), each
+    with its title and its due date as `YYYY-MM-DD` or the text "No due date"; given the API answers `[]`,
+    the page shows "No tasks yet" (system AC-001.4)
+  - 'Given the start page, when a person enters the title "Buy milk" and the due date 2026-12-24 (or leaves
+    the due date empty) and submits, then the web server sends `POST /tasks` to `API_URL` with `{"title":
+    "Buy milk", "due_date": "2026-12-24"}` (or `"due_date": null`), and on `201` the task appears at the
+    end of the list and the form is emptied (system AC-001.5)'
+  - Given the start page in a browser, when it loads the list and submits the form, then the browser sends
+    requests only to the web UI's own origin and none to the Task API's address (system AC-001.4, AC-001.5)
+  - Given the create form, when a person submits a title that is missing, empty, only whitespace or longer
+    than 200 characters, or a due date that is not a valid calendar date `YYYY-MM-DD`, then a message
+    next to that field explains the problem, the entered values stay in the form, and no `POST /tasks`
+    is sent (system AC-001.6)
+  - Given the Task API answers `POST /tasks` with `422` and a `detail` list, when the form is submitted,
+    then each item's `msg` is shown next to the field named by the last element of its `loc` (`title`
+    or `due_date`) and the entered values stay in the form (system AC-001.6)
+  - Given the Task API is unreachable, answers after more than 5 seconds, or answers `GET /tasks` with
+    any status other than `200`, when a person opens the start page, then the page shows "Tasks could
+    not be loaded. Please try again later." and no error trace (system AC-001.7)
+  - Given the form was submitted, when the Task API answers `409` the page shows "The task limit of 1000
+    is reached.", when it answers `503` it shows "The task store is unavailable. Please try again later.",
+    and when it is unreachable, answers after more than 5 seconds or answers a status the contract does
+    not list it shows "The task could not be created. Please try again later."; in each case the entered
+    values stay in the form and no error trace is shown (system AC-001.7)
+  - Given the deployed dev instance, when the smoke test opens the start page, then it shows either a
+    task list or "No tasks yet"; and when the writing smoke test creates a task titled `smoke-<uuid>`
+    through the form, then it appears in the list (system AC-001.4, AC-001.5)
+  arguments: |
+    Fresh template: replace the template's start page content with the board. Read the API's base URL from the
+    server-side variable `API_URL` (default `http://localhost:8080` for local runs; document it in docs/env-vars.md);
+    never a `NEXT_PUBLIC_*` variable. Load and create on the server (Server Component plus a Server Action or an
+    own route handler), so the browser never needs the API (system A8). `/api/ready` does not depend on the API, so
+    the page can show its error message when the API is down.
+  depends_on: []
+  done: true
 gitops_pin:
-  - service: taskboard35-api
-    overlay: dev
-    apply_after: taskboard35-api
-    note: the Postgres version of the API runs only once the gitops entry (postgres, uses, 2 replicas) is applied, which happens before merge
-  - service: taskboard35-web
-    overlay: dev
-    apply_after: merge_of_all
-    note: the board needs the Postgres-backed API pinned first, otherwise it lists the in-memory tasks of each replica
+- service: taskboard35-api
+  overlay: dev
+  apply_after: taskboard35-api
+  note: the Postgres version of the API runs only once the gitops entry (postgres, uses, 2 replicas) is
+    applied, which happens before merge
+- service: taskboard35-web
+  overlay: dev
+  apply_after: merge_of_all
+  note: the board needs the Postgres-backed API pinned first, otherwise it lists the in-memory tasks of
+    each replica
 ---
 
 ## taskboard35-gitops — Postgres for the Task API, 2 API instances in dev, web UI wired to the API
